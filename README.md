@@ -98,7 +98,7 @@ jarvis-executive-ai-assistant/
 │   ├── app.py                                # Hugging Face Gradio + PyMuPDF/Tesseract API
 │   └── requirements.txt                      # Python dependencies
 └── docs/
-    ├── architecture.png                      # System architecture overview
+    ├── general_architecture.png              # System architecture overview
     └── dashboard-preview.png                 # Executive web portal screenshot
 ```
 
