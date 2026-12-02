@@ -1,0 +1,6 @@
+spaces
+fastapi
+pymupdf
+pytesseract
+pillow
+python-multipart
