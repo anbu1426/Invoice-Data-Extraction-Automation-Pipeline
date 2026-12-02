@@ -1,0 +1,1636 @@
+{
+  "name": "Sub - Invoice Storage",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.servicesRows || [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -576
+      ],
+      "id": "9e4903a5-f31c-48c4-b445-6f44bab32097",
+      "name": "Map Services"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.documentRow ? [out.documentRow] : [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -384
+      ],
+      "id": "745752e4-c3cd-4a0a-af13-d3022f31db8d",
+      "name": "Map Documents"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.invoiceRow ? [out.invoiceRow] : [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -192
+      ],
+      "id": "87bbc8e4-900b-438a-81b9-561051264e96",
+      "name": "Map Invoices"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.logRow ? [out.logRow] : [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        0
+      ],
+      "id": "8137d9d2-750e-4829-b5da-21c6da8916fd",
+      "name": "Map Log"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.lineItemsRows || [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        192
+      ],
+      "id": "93660e00-df6a-480f-b79f-6c1a3794d822",
+      "name": "Map Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.taxesRows || [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        384
+      ],
+      "id": "04a4adc5-58e4-4fe9-85ea-a221f2e1d627",
+      "name": "Map Taxes"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.taxesRows || [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        576
+      ],
+      "id": "5914cc68-18b3-4470-befd-84e1769bbcd1",
+      "name": "Map Validation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst rows = out.pageRows || [];\n\nif (!rows.length) {\n  return [{ json: { invoice_id: out.invoiceRow?.invoice_id || null, status: \"Skipped - empty\" } }];\n}\n\nreturn rows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        768
+      ],
+      "id": "0e03db0e-9299-40fe-bc67-1505e5dbf8ee",
+      "name": "Map Pages"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1104531891,
+          "mode": "list",
+          "cachedResultName": "Services",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=1104531891"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        -576
+      ],
+      "id": "663a30b0-0a92-4598-a312-61171f6d7f4c",
+      "name": "append to `services`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1801572000,
+          "mode": "list",
+          "cachedResultName": "Documents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=1801572000"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document_id": "={{ $json.document_id }}",
+            "file_name": "={{ $json.file_name }}",
+            "drive_file_id": "={{ $json.drive_file_id }}",
+            "drive_url": "={{ $json.drive_url }}",
+            "page_count": "={{ $json.page_count }}",
+            "status": "={{ $json.status }}",
+            "uploaded_at": "={{ $json.uploaded_at }}",
+            "processed_at": "={{ $json.processed_at }}",
+            "error_message": "={{ $json.error_message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "document_id",
+              "displayName": "document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_id",
+              "displayName": "drive_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_url",
+              "displayName": "drive_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_count",
+              "displayName": "page_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "uploaded_at",
+              "displayName": "uploaded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        -384
+      ],
+      "id": "17fcd435-4c01-45eb-aaf6-16999afa7a39",
+      "name": "append to `documents`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 137218420,
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=137218420"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $json.invoice_id }}",
+            "document_id": "={{ $json.document_id }}",
+            "vendor_name": "={{ $json.vendor_name }}",
+            "invoice_number": "={{ $json.invoice_number }}",
+            "invoice_date": "={{ $json.invoice_date }}",
+            "currency": "={{ $json.currency }}",
+            "grand_total": "={{ $json.grand_total }}",
+            "subtotal": "={{ $json.subtotal }}",
+            "tax_amount ": "={{ $json.tax_amount }}",
+            "status": "={{ $json.status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "document_id",
+              "displayName": "document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vendor_name",
+              "displayName": "vendor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subtotal",
+              "displayName": "subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tax_amount ",
+              "displayName": "tax_amount ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "grand_total",
+              "displayName": "grand_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        -192
+      ],
+      "id": "12fe49c8-5197-4325-9457-5226c7f25ab8",
+      "name": "append to `invoices`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1792903515,
+          "mode": "list",
+          "cachedResultName": "Processing_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=1792903515"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "document_id": "={{ $json.document_id }}",
+            "action": "={{ $json.action }}",
+            "status": "={{ $json.status }}",
+            "message": "={{ $json.message }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_id",
+              "displayName": "document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        0
+      ],
+      "id": "24a43060-014d-44a0-9d36-74cea5af2f5a",
+      "name": "append to `log`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1361085731,
+          "mode": "list",
+          "cachedResultName": "LineItems",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=1361085731"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "line_item_id": "={{ $json.line_item_id }}",
+            "service_id": "={{ $json.service_id }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "page_number": "={{ $json.page_number }}",
+            "item_name": "={{ $json.item_name }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "line_item_id",
+              "displayName": "line_item_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service_id",
+              "displayName": "service_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_number",
+              "displayName": "page_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item_name",
+              "displayName": "item_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unit_rate",
+              "displayName": "unit_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unit",
+              "displayName": "unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sub_service",
+              "displayName": "sub_service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pax_count",
+              "displayName": "pax_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating_currency",
+              "displayName": "rating_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "billing_currency",
+              "displayName": "billing_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "base_charge",
+              "displayName": "base_charge",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "discount_amount",
+              "displayName": "discount_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_placeholder",
+              "displayName": "is_placeholder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "belongs_to_service",
+              "displayName": "belongs_to_service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        192
+      ],
+      "id": "f4775422-b630-46c3-b04b-4a4aed9afdbd",
+      "name": "append to `lineItems`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1169068166,
+          "mode": "list",
+          "cachedResultName": "Taxes_Exchange",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=1169068166"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "record_id": "={{ $json.record_id }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "record_type": "={{ $json.record_type }}",
+            "name": "={{ $json.name }}",
+            "rate": "={{ $json.rate }}",
+            "amount": "={{ $json.amount }}",
+            "from_currency": "={{ $json.from_currency }}",
+            "to_currency": "={{ $json.to_currency }}",
+            "exchange_rate": "={{ $json.exchange_rate }}",
+            "source_page": "={{ $json.source_page }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "record_id",
+              "displayName": "record_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record_type",
+              "displayName": "record_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rate",
+              "displayName": "rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_currency",
+              "displayName": "from_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_currency",
+              "displayName": "to_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_page",
+              "displayName": "source_page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        384
+      ],
+      "id": "25bc31fc-f772-40e9-b511-660d54b1ea3e",
+      "name": "append to `taxes_exchange`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 570921361,
+          "mode": "list",
+          "cachedResultName": "Validation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=570921361"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "record_id": "={{ $json.record_id }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "record_type": "={{ $json.record_type }}",
+            "name": "={{ $json.name }}",
+            "rate": "={{ $json.rate }}",
+            "amount": "={{ $json.amount }}",
+            "from_currency": "={{ $json.from_currency }}",
+            "to_currency": "={{ $json.to_currency }}",
+            "exchange_rate": "={{ $json.exchange_rate }}",
+            "source_page": "={{ $json.source_page }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "record_id",
+              "displayName": "record_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "record_type",
+              "displayName": "record_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rate",
+              "displayName": "rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "from_currency",
+              "displayName": "from_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "to_currency",
+              "displayName": "to_currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "exchange_rate",
+              "displayName": "exchange_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source_page",
+              "displayName": "source_page",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        576
+      ],
+      "id": "5e6187d9-1598-437e-9d24-95e24a253fa7",
+      "name": "append to `validation`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 231071573,
+          "mode": "list",
+          "cachedResultName": "Pages",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=231071573"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_id": "={{ $json.page_id }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "document_id": "={{ $json.document_id }}",
+            "page_number": "={{ $json.page_number }}",
+            "section_type": "={{ $json.section_type }}",
+            "page_summary": "={{ $json.page_summary }}",
+            "ocr_text": "={{ $json.ocr_text }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_id",
+              "displayName": "document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_number",
+              "displayName": "page_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "section_type",
+              "displayName": "section_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_summary",
+              "displayName": "page_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ocr_text",
+              "displayName": "ocr_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        768
+      ],
+      "id": "37e4b7bf-6cf5-4e73-955f-ecd691c50254",
+      "name": "append to `pages`",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        96
+      ],
+      "id": "584a5ac7-e215-442f-9687-c6a3155c433f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "numberInputs": 8
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2288,
+        0
+      ],
+      "id": "d30437e1-02c8-44d2-9c9d-6003fcf8cc17",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "sendTo": "mjanbuselvan39@gmail.com",
+        "subject": "={{ $json.emailSubject }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2736,
+        -96
+      ],
+      "id": "65323467-7f33-4328-ba12-e949ef7983d0",
+      "name": "Send Alert(Gmail)",
+      "webhookId": "c8410439-7466-493f-8223-508fbfdd53de",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWLNzxxCFUT78FSr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "8383847371",
+        "text": "={{ $json.whatsappText }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2736,
+        96
+      ],
+      "id": "e4dc4da3-1026-4b11-81c8-26f128d72fb5",
+      "name": "Send Alert(Telegram)",
+      "webhookId": "924ad344-f6b6-430e-b48c-1a1ebdc9b160",
+      "credentials": {
+        "telegramApi": {
+          "id": "V5BPmW9zG74CHAx7",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('When Executed by Another Workflow').first().json;\n\nconst invNo = data.invoice_number || \"N/A\";\nconst vendor = data.vendor_name || \"Unknown Vendor\";\nconst date = data.invoice_date || new Date().toISOString().split(\"T\")[0];\nconst subtotal = Number(data.subtotal || 0).toLocaleString(\"en-IN\", { minimumFractionDigits: 2 });\nconst tax = Number(data.tax_total || 0).toLocaleString(\"en-IN\", { minimumFractionDigits: 2 });\nconst total = Number(data.grand_total || 0).toLocaleString(\"en-IN\", { minimumFractionDigits: 2 });\n\n// Dynamic User & Accountability Info (from Sub - Auth Guard, with fallback for Drive uploads)\nconst submittedBy = data.submitted_by || \"Drive Auto-Sync\";\nconst targetEmail = data.target_email || \"YOUR_DEFAULT_EMAIL@gmail.com\";\nconst targetTelegramId = String(data.target_telegram_id || \"YOUR_DEFAULT_CHAT_ID\");\n\n// Auto-Sorted Sheet Tab Name (e.g., \"Dad - Nov 2026\")\nconst parsedDate = new Date(date);\nconst validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;\nconst monthTag = validDate.toLocaleString(\"en-US\", { month: \"short\", year: \"numeric\" });\nconst targetTabName = `${submittedBy} - ${monthTag}`;\n\n// 1. Telegram / WhatsApp Ping\nconst whatsappText = [\n  `🤖 *Jarvis Invoice Log*`,\n  `✅ *Status:* Saved & Sorted (${targetTabName})`,\n  `👤 *Submitted By:* ${submittedBy}`,\n  `🏢 *Vendor:* ${vendor}`,\n  `📄 *Invoice:* ${invNo} (${date})`,\n  `💰 *Total:* ₹${total} (Tax: ₹${tax})`\n].join(\"\\n\");\n\n// 2. Gmail Professional Audit Log\nconst emailSubject = `[Jarvis Audit] ${vendor} - Invoice ${invNo} (₹${total})`;\nconst emailHtml = `\n  <div style=\"font-family: Arial, sans-serif; color: #222; max-width: 600px;\">\n    <h2 style=\"color: #1a73e8; border-bottom: 2px solid #eee; padding-bottom: 8px;\">\n      Jarvis Automation — Invoice Audit Log\n    </h2>\n    <table style=\"width: 100%; border-collapse: collapse; margin-top: 12px;\">\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Submitted By</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">${submittedBy}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Sorted Sheet Tab</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">${targetTabName}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Vendor</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">${vendor}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Invoice Number</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">${invNo}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Invoice Date</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">${date}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Subtotal</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">₹${subtotal}</td></tr>\n      <tr><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Total Tax</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\">₹${tax}</td></tr>\n      <tr style=\"background: #f8f9fa;\"><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>Grand Total</strong></td><td style=\"padding: 8px; border: 1px solid #ddd;\"><strong>₹${total}</strong></td></tr>\n    </table>\n    <p style=\"font-size: 12px; color: #666; margin-top: 16px;\">Logged automatically by Jarvis.</p>\n  </div>\n`;\n\nreturn [{\n  json: {\n    submittedBy,\n    targetEmail,\n    targetTelegramId,\n    targetTabName,\n    whatsappText,\n    emailSubject,\n    emailHtml\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        96
+      ],
+      "id": "9159f1eb-1c6d-43fd-aa0c-a0a014ed0fe2",
+      "name": "Format Logs"
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "title": "={{ $json.targetTabName }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2736,
+        288
+      ],
+      "id": "a5580ab1-b6e8-4e5b-9323-098b4a7a87ad",
+      "name": "Create spreadsheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('When Executed by Another Workflow').first().json.spreadsheet_id || 'YOUR_FALLBACK_SPREADSHEET_ID' }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Format Logs').first().json.targetTabName }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2960,
+        288
+      ],
+      "id": "cd91ce84-d094-46dc-b4bd-8e86476a308f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Map Items": {
+      "main": [
+        [
+          {
+            "node": "append to `lineItems`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Services": {
+      "main": [
+        [
+          {
+            "node": "append to `services`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Documents": {
+      "main": [
+        [
+          {
+            "node": "append to `documents`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Invoices": {
+      "main": [
+        [
+          {
+            "node": "append to `invoices`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Log": {
+      "main": [
+        [
+          {
+            "node": "append to `log`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Taxes": {
+      "main": [
+        [
+          {
+            "node": "append to `taxes_exchange`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Validation": {
+      "main": [
+        [
+          {
+            "node": "append to `validation`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Pages": {
+      "main": [
+        [
+          {
+            "node": "append to `pages`",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Map Services",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Documents",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Invoices",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Taxes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Validation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "append to `services`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "append to `documents`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "append to `invoices`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "append to `log`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "append to `lineItems`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "append to `taxes_exchange`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "append to `validation`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "append to `pages`": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Format Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert(Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Format Logs": {
+      "main": [
+        [
+          {
+            "node": "Send Alert(Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Alert(Telegram)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create spreadsheet": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "8575eb45-a2a5-44cb-833d-4d5a608f1f86",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2805b103e8ab88c37b580c798969caca78f438ee7a0fb5912cc079659f58981a"
+  },
+  "nodeGroups": [],
+  "id": "atSR561zWEH9w0Wl",
+  "tags": []
+}
