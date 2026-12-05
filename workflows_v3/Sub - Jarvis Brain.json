@@ -1,0 +1,257 @@
+{
+  "name": "Sub - Jarvis Brain",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        -144
+      ],
+      "id": "2834a455-4ee7-45f8-8853-d2fd2806c5c0",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.command || $json.message || \"Give me a quick executive briefing.\" }}\n",
+        "options": {
+          "systemMessage": "You are JARVIS, an executive assistant for a business owner in India. Be crisp, proactive, and structured with clean bullet points. Always format money in Indian Rupees (₹). Use your connected tools to check unread emails, look up invoice numbers/totals in Google Sheets, or check today's calendar before answering. Never guess data.\n",
+          "maxIterations": 4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        848,
+        -144
+      ],
+      "id": "ce0d9943-3537-4ac2-bfae-2d53bd111b48",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "jarvis-dad-session"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        848,
+        48
+      ],
+      "id": "1b0c3792-50f5-4881-82c9-85dfc2586643",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        48
+      ],
+      "id": "db899df4-4624-407b-880a-74eb1811b670",
+      "name": "Get many messages in Gmail",
+      "webhookId": "5b3d641a-8c6f-43cb-b3a7-3a63ba9e6b18",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "mlit9dTKMUcCKvLm",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', 'Email subject line', 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', 'Polite executive email reply body', 'string') }}",
+        "options": {
+          "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', 'Recipient email address', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        48
+      ],
+      "id": "ad8ad797-3eed-432e-8104-07849cdba96c",
+      "name": "Create a draft in Gmail",
+      "webhookId": "c8c84916-02d1-404a-bc22-f39f3046e38a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "mlit9dTKMUcCKvLm",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        -80
+      ],
+      "id": "3508b72e-cd24-41c9-8c5f-ec090cd0cf7a",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "2R3ebbfRoCh6c1Y7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.spreadsheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 137218420,
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA/edit#gid=137218420"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        48
+      ],
+      "id": "4192a5a7-f462-47f4-b9bc-f59d07bbe255",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jRR9nJXKfX3Rihm0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:3b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        704,
+        48
+      ],
+      "id": "00eae9bc-5ba1-494f-9ecc-0e5d05a1455c",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "u1ldL2wUj1uz6Frj",
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0fac8e51-5e21-4942-a117-c5537d90071e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40545c9dacf9d77eb4c263231032f7f152972bc12e8696c91605025dca1de8c6"
+  },
+  "nodeGroups": [],
+  "id": "Tc8ckOK6wTlEddi1",
+  "tags": []
+}

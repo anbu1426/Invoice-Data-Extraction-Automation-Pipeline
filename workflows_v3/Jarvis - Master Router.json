@@ -1,0 +1,1856 @@
+{
+  "name": "Jarvis - Master Router",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4112,
+        2688
+      ],
+      "id": "17e5fde9-79f9-4d67-a4a3-acf4ff3eab8b",
+      "name": "Drive - Download PDF",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i7h8HLRGbyqIn6Sh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "10dqevwW9TuaxQsy7PEcUr7TGX4X5LynN",
+          "mode": "list",
+          "cachedResultName": "AllianceAir_Invoice_Raw",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/10dqevwW9TuaxQsy7PEcUr7TGX4X5LynN"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        3904,
+        2688
+      ],
+      "id": "9b02135a-8f40-4c43-8658-66b81fb7745b",
+      "name": "Drive Trigger - New Invoice",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i7h8HLRGbyqIn6Sh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "zoo5YHKO1TTUyJL6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/zoo5YHKO1TTUyJL6",
+          "cachedResultName": "Sub - Invoice Storage"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5056,
+        2768
+      ],
+      "id": "711b664c-2ed1-42a0-a701-a87a346e79ae",
+      "name": "Call 'Sub - Invoice Storage'"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-upload ",
+        "options": {
+          "allowedOrigins": "*",
+          "binaryPropertyName": "data",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type, x-jarvis-key, x-jarvis-timestamp, x-jarvis-signature"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        3696,
+        2864
+      ],
+      "id": "69245a1d-3945-4ecf-bb65-0029490d905e",
+      "name": "Webhook",
+      "webhookId": "db693206-1a45-48a6-bbea-094de1cf9398"
+    },
+    {
+      "parameters": {
+        "path": "jarvis-history",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        3904,
+        3888
+      ],
+      "id": "a15052c8-b6c5-48f5-8867-aaaba6bbc6ff",
+      "name": "Webhook1",
+      "webhookId": "04c246b6-4fbf-43ff-8a1b-9dd8c9cb7a74"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all()\n  .map(item => item.json)\n  .filter(r => r && (r.invoice_number || r.vendor_name || r.grand_total));\n\nconst invoices = rows.reverse().map((r, idx) => ({\n  id: r.invoice_number || `INV-${idx + 1}`,\n  vendor_name: r.vendor_name || 'Unknown Vendor',\n  invoice_number: r.invoice_number || 'N/A',\n  invoice_date: r.invoice_date || '',\n  subtotal: Number(r.subtotal || 0),\n  tax_total: Number(r.tax_total || 0),\n  grand_total: Number(r.grand_total || 0),\n  status: 'Verified'\n}));\n\nreturn [{ json: { invoices } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4496,
+        3888
+      ],
+      "id": "ffde2af2-cba5-4c01-8360-b423025cd749",
+      "name": "Format History"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        4688,
+        3888
+      ],
+      "id": "bf303272-a0c5-430e-999e-2c112ab31f43",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "tbeUONibAutU0TWL",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tbeUONibAutU0TWL",
+          "cachedResultName": "Sub - Invoice OCR & Parse"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4608,
+        2768
+      ],
+      "id": "3b818709-28ac-43b5-954b-28a5fa15af35",
+      "name": "Call Sub - Invoice OCR & Parse"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-command",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        3904,
+        4080
+      ],
+      "id": "6bafa6e3-bb2b-4992-bd3f-78aa7a7a9c0b",
+      "name": "Webhook2",
+      "webhookId": "6f3db16a-f826-4b98-98d2-f495bca5b7ca"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Tc8ckOK6wTlEddi1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Tc8ckOK6wTlEddi1",
+          "cachedResultName": "Sub - Jarvis Brain"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4304,
+        4080
+      ],
+      "id": "bc44e102-657d-4f24-be92-e235bef28caa",
+      "name": "Call 'Sub - Jarvis Brain'1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"reply\": \"{{ $json.output }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        4496,
+        4080
+      ],
+      "id": "c60f5cc7-3e00-49b6-933f-a46ca2520f4f",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        3904,
+        4288
+      ],
+      "id": "f610ae49-e0d7-4685-88cb-7f2b35b34875",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2cfb47e2-d6b7-4e19-8ff5-cef5f909e2e9",
+              "name": "command",
+              "value": "Give me my 8:00 AM daily executive briefing: summarize urgent unread emails, today's schedule, and yesterday's logged invoices.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4112,
+        4288
+      ],
+      "id": "a16d59fb-ffb9-4dd4-a314-2b9196d319b3",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Tc8ckOK6wTlEddi1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Tc8ckOK6wTlEddi1",
+          "cachedResultName": "Sub - Jarvis Brain"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4304,
+        4288
+      ],
+      "id": "4532db7f-c47e-4f2e-b71e-dc34c5e83fea",
+      "name": "Call 'Sub - Jarvis Brain'2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger(VM, TM, FU)').first().json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4496,
+        4288
+      ],
+      "id": "14b06a4e-46d2-4abe-9d4a-4e251d9f40e9",
+      "name": "Send a text message1",
+      "webhookId": "e8c5e931-57c6-4f4f-8faa-eda7f56095a6",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.document.mime_type }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "58cef99b-bc66-4ff9-8b4f-c7d0409e19fd"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2f98969c-cc8e-42af-803a-4b35f5ed7f46",
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "8455fe34-c162-473d-b168-1e8acb40d5b2",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/register",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        4064,
+        3104
+      ],
+      "id": "9451ad8d-e0f0-4fa6-9270-58c4ed2eb099",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        3904,
+        3136
+      ],
+      "id": "ff53b7d5-1b6c-4af9-8b6d-2645a43442ea",
+      "name": "Telegram Trigger(VM, TM, FU)",
+      "webhookId": "b0cd0e32-7493-4ee9-8790-db9ae0be91ab",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4368,
+        2960
+      ],
+      "id": "35347008-e2e4-4670-b3ca-5a674fec2028",
+      "name": "Get the Uploaded File",
+      "webhookId": "a2cdf5ca-0957-4c91-adcd-9e2ef25be3b9",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger(VM, TM, FU)').first().json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4368,
+        3120
+      ],
+      "id": "35685d0c-5d50-44aa-9e4e-37439b2dd24a",
+      "name": "Get the voice message",
+      "webhookId": "67370f76-5c22-43e2-af25-744057497c41",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Tc8ckOK6wTlEddi1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Tc8ckOK6wTlEddi1",
+          "cachedResultName": "Sub - Jarvis Brain"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4928,
+        3280
+      ],
+      "id": "5c0fac6e-df90-4595-b73f-b54edcd816d3",
+      "name": "Calling Brain regarding the reply for chat"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger(VM, TM, FU)').first().json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5392,
+        3360
+      ],
+      "id": "8e7a1bd3-429a-4e18-93d5-e5df17b2455a",
+      "name": "Reply Message",
+      "webhookId": "532811ff-07d0-4ec5-8b0e-1fca89a4bde1",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 2.5 Flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        4544,
+        3120
+      ],
+      "id": "325d874a-ae64-4004-bf62-8cd81b4aa569",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "b2cNeym8wJ6RMJYM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e91216f9-ffe1-4fc7-90df-e334ffb1d949",
+              "name": "command",
+              "value": "={{ $if($('WhatsApp Webhook').isExecuted, $('WhatsApp Webhook').first().json.body.payload.body, $('Telegram Trigger(VM, TM, FU)').first().json.message.text) }}\n",
+              "type": "string"
+            },
+            {
+              "id": "ad00ce9f-3f49-4a70-b90d-212f60dd5181",
+              "name": "chat_id ",
+              "value": "={{ $if($('WhatsApp Webhook').isExecuted, $('WhatsApp Webhook').first().json.body.payload.from, $('Telegram Trigger(VM, TM, FU)').first().json.message.chat.id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4368,
+        3280
+      ],
+      "id": "b0b07b59-4946-47f2-b212-5cdfb159b146",
+      "name": "Edit Fields for text message"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc9a5ec2-af84-4257-bc0c-86fa819a8479",
+              "name": "command",
+              "value": "={{ $json.content.parts[0].text || $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4720,
+        3120
+      ],
+      "id": "dff971f4-a7f5-4bac-abab-c4091b2a4d7f",
+      "name": "Edit Fields for voice message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst msg = $('Telegram Trigger(VM, TM, FU)').first().json.message || {};\nconst rawText = String(msg.text || '').replace('/register', '').trim();\nconst chatId = String((msg.chat && msg.chat.id) || '');\n\nconst parts = rawText.split('|').map(s => s.trim()).filter(Boolean);\nconst rawName = String(parts.shift() || '');\nconst email = String(parts.shift() || '').toLowerCase();\n\n// 1. Validate format & minimum length (at least 2 letters for name)\nconst isValidName = rawName.length >= 2 && /[A-Za-z]{2,}/.test(rawName);\nconst isValidEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);\n\nif (!isValidName || !isValidEmail) {\n  return [{\n    json: {\n      isValid: false,\n      telegram_chat_id: chatId,\n      help_message:\n        \"⚠️ *Invalid Registration Details*\\n\\n\" +\n        \"Please provide your name (at least 2 letters) and a valid email separated by `|`:\\n\\n\" +\n        \"`/register Your Name | your.email@gmail.com`\\n\\n\" +\n        \"*Example:* `/register Dad | dad@gmail.com`\"\n    }\n  }];\n}\n\n// Auto-capitalize name cleanly (e.g., \"suresh\" -> \"Suresh\")\nconst userName = rawName.charAt(0).toUpperCase() + rawName.slice(1);\n\n// 2. Scan all existing rows from Google Sheets\nconst existingUsers = $input.all().map(item => item.json).filter(u => u && u.access_key);\n\n// Check A: Same Telegram account -> Safe to remind the verified owner of their key\nconst dupByChat = existingUsers.find(u => String(u.telegram_chat_id || '').trim() === chatId);\nif (dupByChat) {\n  return [{\n    json: {\n      isValid: false,\n      telegram_chat_id: chatId,\n      help_message:\n        `ℹ️ *Already Registered*\\n\\n` +\n        `This Telegram account is already registered under *${dupByChat.user_name}* (${dupByChat.email}).\\n\\n` +\n        `Your active Access Key is:\\n\\`${dupByChat.access_key}\\``\n    }\n  }];\n}\n\n// Check B: Different Telegram account trying to use an existing email -> Block WITHOUT revealing the key!\nconst dupByEmail = existingUsers.find(u =>\n  String(u.email || '').toLowerCase().trim() === email\n);\n\nif (dupByEmail) {\n  return [{\n    json: {\n      isValid: false,\n      telegram_chat_id: chatId,\n      help_message:\n        `🚫 *Email Already Registered*\\n\\n` +\n        `The email *${dupByEmail.email}* is already linked to an active JARVIS account.\\n\\n` +\n        `Please register with your own email address.`\n    }\n  }];\n}\n\n// 3. Generate cryptographically secure 16-char hex Access Key\nconst randomHex = crypto.randomBytes(8).toString('hex').toUpperCase();\nconst cleanTag = userName.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4) || 'USR';\nconst accessKey = `JRV-${cleanTag}-${randomHex}`;\n\nreturn [{\n  json: {\n    isValid: true,\n    access_key: accessKey,\n    user_name: userName,\n    email: email,\n    telegram_chat_id: chatId,\n    status: 'ACTIVE',\n    created_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4576,
+        3632
+      ],
+      "id": "c5081492-9554-4860-859d-9b637def392d",
+      "name": "Generate Access Key"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E",
+          "mode": "list",
+          "cachedResultName": "Jarvis - Access Control & Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "access_key": "={{ $('Generate Access Key').first().json.access_key }}",
+            "user_name": "={{ $('Generate Access Key').first().json.user_name }}",
+            "email": "={{ $('Generate Access Key').first().json.email }}",
+            "telegram_chat_id": "={{ $('Generate Access Key').first().json.telegram_chat_id }}",
+            "status": "ACTIVE",
+            "folder_id": "={{ $('Google Drive - Create Folder').first().json.id }}",
+            "spreadsheet_id": "={{ $('Google Drive - Copy File').first().json.id }}\n",
+            "created_at": "={{ $('Generate Access Key').first().json.created_at }}",
+            "isValid": "={{ $('Generate Access Key').first().json.isValid }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "access_key",
+              "displayName": "access_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "user_name",
+              "displayName": "user_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_chat_id",
+              "displayName": "telegram_chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "folder_id",
+              "displayName": "folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "spreadsheet_id",
+              "displayName": "spreadsheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "isValid",
+              "displayName": "isValid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5616,
+        3536
+      ],
+      "id": "ef81e560-ef25-48f8-806c-d54f84d69452",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jRR9nJXKfX3Rihm0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "=🔐 *JARVIS ACCESS ACTIVATED*  Welcome, *{{ $json.user_name }}*! Your personal encrypted Access Key has been generated:  `{{ $json.access_key }}`  • *Audit Email:* {{ $json.email }} • *Status:* ACTIVE  _(Tap the key above to copy it, then paste it into your Jarvis Web Portal to unlock your workspace.)_",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5856,
+        3440
+      ],
+      "id": "afc9202e-1a78-474c-b217-b3f0e4e14b93",
+      "name": "Send a text message",
+      "webhookId": "e2a2e5f9-6b22-4216-b045-48ad39d34604",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Your JARVIS Executive Access Key — {{ $json.user_name }}",
+        "message": "=<div style=\"font-family: Arial, sans-serif; max-width: 540px; margin: 20px auto; padding: 24px; background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 10px;\">\n  <h2 style=\"color: #0f172a; margin-top: 0;\">Welcome to JARVIS Operations, {{ $json.user_name }}</h2>\n  <p style=\"line-height: 1.6;\">Hi {{ $json.user_name }}, your executive workspace is ready. Use the personal Access Key below to sign in from your laptop or phone:</p>\n  <div style=\"background: #f8fafc; padding: 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: monospace; font-size: 16px; font-weight: bold; color: #0284c7; text-align: center; margin: 16px 0;\">\n    {{ $json.access_key }}\n  </div>\n  <p style=\"line-height: 1.6;\">All invoices and daily briefings linked to this key will automatically send audit summaries to <strong>{{ $json.email }}</strong>.</p>\n  <p style=\"margin-top: 20px;\">\n    <a href=\"https://lovable.app\" style=\"display: inline-block; padding: 10px 18px; background: #0284c7; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;\">Open JARVIS Portal</a>\n  </p>\n  <p style=\"font-size: 12px; color: #64748b; margin-top: 24px;\">Sent automatically by your JARVIS Executive Assistant.</p>\n</div>\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5856,
+        3616
+      ],
+      "id": "1f9d8367-a619-4990-ac58-aaf1026ac5b5",
+      "name": "Send a message",
+      "webhookId": "7308ce52-7fd0-4344-89f0-129caee79eee",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "mlit9dTKMUcCKvLm",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "16e08e9e-99c2-41c3-903d-394f236a6cd3",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4784,
+        3632
+      ],
+      "id": "c2f89642-9a9b-4925-bd21-af45b379a8fa",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "={{ $json.help_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5040,
+        3728
+      ],
+      "id": "f0029902-db50-42eb-8261-caaa2ed50ef5",
+      "name": "Send a text message2",
+      "webhookId": "1f2dbab4-3f0d-4dcb-b7d3-9e9f1731e9fb",
+      "credentials": {
+        "telegramApi": {
+          "id": "e7PKVkRpYO1NMFg5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E",
+          "mode": "list",
+          "cachedResultName": "Jarvis - Access Control & Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4368,
+        3632
+      ],
+      "id": "e6609b0a-8c06-493e-8d0f-f04971b84e1b",
+      "name": "Get row(s) in sheet1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jRR9nJXKfX3Rihm0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ACBoBnz1VmP8BnTK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ACBoBnz1VmP8BnTK",
+          "cachedResultName": "Sub - Auth Guard"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4112,
+        3888
+      ],
+      "id": "9d7d0930-e644-4acd-a1df-a6cf66a9ec95",
+      "name": "Call 'Sub - Auth Guard'1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ACBoBnz1VmP8BnTK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ACBoBnz1VmP8BnTK",
+          "cachedResultName": "Sub - Auth Guard"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4112,
+        4080
+      ],
+      "id": "b58fac89-e0cd-48d5-b1c7-6591e05fa8a0",
+      "name": "Call 'Sub - Auth Guard'2"
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Google Drive - Copy File').first().json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "writer",
+            "type": "user",
+            "emailAddress": "={{ $('Generate Access Key').first().json.email }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5424,
+        3536
+      ],
+      "id": "5029a60d-aeea-4cef-b1aa-9884b7af4dc4",
+      "name": "Share file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i7h8HLRGbyqIn6Sh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "=1L4hGDfrjf9gy4TeQ1or4vr8YwCzS3wna1VYdEzOUlaA",
+          "mode": "id"
+        },
+        "name": "=AllianceAir_Assistant_Invoices - {{ $('Generate Access Key').first().json.user_name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5232,
+        3536
+      ],
+      "id": "ad4dc91b-3d4d-430c-9fbc-df90ecbfe03d",
+      "name": "Google Drive - Copy File",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i7h8HLRGbyqIn6Sh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "=AllianceAir_Assistant - {{ $('Generate Access Key').first().json.user_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5040,
+        3536
+      ],
+      "id": "150fbdc9-198f-418f-bd2a-ef6b2b54ae84",
+      "name": "Google Drive - Create Folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i7h8HLRGbyqIn6Sh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ String($json.spreadsheet_id || '').trim() }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4304,
+        3888
+      ],
+      "id": "98550f68-7092-4b50-9bcc-6dc6a02c200f",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jRR9nJXKfX3Rihm0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "427d8ec5-3e01-4044-96da-f2affe4dbc08",
+              "name": "spreadsheet_id",
+              "value": "={{ $('Call Sub - Invoice OCR & Parse').first().json.spreadsheet_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e71cef18-a9d5-46a8-a449-2ed1a1a4e25c",
+              "name": "submitted_by",
+              "value": "={{ $('Call Sub - Invoice OCR & Parse').first().json.submitted_by }}",
+              "type": "string"
+            },
+            {
+              "id": "74e1b58a-e23d-4b6d-bdb2-fc06570f3733",
+              "name": "target_email",
+              "value": "={{ $('Call Sub - Invoice OCR & Parse').first().json.target_email }}",
+              "type": "string"
+            },
+            {
+              "id": "d4071403-5ed7-49b2-a868-6ac754ff3888",
+              "name": "target_telegram_id",
+              "value": "={{ $('Call Sub - Invoice OCR & Parse').first().json.target_telegram_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4832,
+        2768
+      ],
+      "id": "6f0e612d-da34-484c-8362-7587c2d9bf80",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ACBoBnz1VmP8BnTK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ACBoBnz1VmP8BnTK",
+          "cachedResultName": "Sub - Auth Guard"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3904,
+        2864
+      ],
+      "id": "5bb78087-aeea-438d-961b-cf90c916ad22",
+      "name": "Call 'Sub - Auth Guard'"
+    },
+    {
+      "parameters": {
+        "jsCode": "const authData = $input.first().json;\nconst webhookItem = $('Webhook').first();\nconst binaryObj = webhookItem.binary || {};\nconst firstBinaryKey = Object.keys(binaryObj).shift() || 'data0';\nconst fileData = binaryObj[firstBinaryKey];\n\nreturn [{\n  json: authData,\n  binary: fileData ? { data0: fileData } : {}\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4112,
+        2864
+      ],
+      "id": "f1ac56c6-d723-4468-afe7-4076768290cf",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.MediaContentType0 || '' }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2f257e61-fc04-46c9-8989-ff8dd712c5cf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "86b2b870-971b-4991-84e6-e31c35e4f300",
+                    "leftValue": "={{ $json.MediaContentType0 || '' }}",
+                    "rightValue": "audio/",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        4080,
+        3376
+      ],
+      "id": "5fdee04b-65bb-4d49-80a8-b21c87ef36e0",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-whatsapp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        3616,
+        3408
+      ],
+      "id": "fd29f98b-f2b9-4126-affd-8e7994c8a8b8",
+      "name": "WhatsApp Webhook",
+      "webhookId": "b5b30f00-68e8-4976-885a-0a0b832bdfa4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ad7564dd-ee90-4706-a940-c58dc1ab54ca",
+              "leftValue": "={{ $json.body.payload.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b222c825-86be-47a6-bc0d-8853b2c880f2",
+              "leftValue": "={{ $json.body.payload.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9c3a1b82-4426-4203-8e5f-e449d00745f5",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@g.us",
+              "operator": {
+                "type": "string",
+                "operation": "notEndsWith"
+              }
+            },
+            {
+              "id": "04494b60-2583-45da-91eb-57219353cb41",
+              "leftValue": "={{ ['919940093603@c.us', '919600002733@c.us'].includes($json.body.payload.from) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3840,
+        3408
+      ],
+      "id": "e750a6c7-ed0e-46eb-ace6-db75a7f9540a",
+      "name": "Ignore Bot's Own Replies"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fb98abdd-ca02-4a39-a93e-7875f2c9ec0a",
+              "leftValue": "={{ $('WhatsApp Webhook').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        5152,
+        3280
+      ],
+      "id": "bcbb0e36-2ad2-4bab-a2a3-fb434f36eee4",
+      "name": "Is WhatsApp?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://200.97.178.42:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "a85ba8a95c794629bb45a1155b6e2ae5"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  chatId: $('WhatsApp Webhook').first().json.body.payload.from,\n  text: $json.output || 'Done!',\n  session: $('WhatsApp Webhook').first().json.body.session || 'Default'\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5392,
+        3184
+      ],
+      "id": "7fc579bf-5150-4a42-beff-9383e24faf9f",
+      "name": "WAHA - Send WhatsApp Reply"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Drive - Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Call Sub - Invoice OCR & Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drive Trigger - New Invoice": {
+      "main": [
+        [
+          {
+            "node": "Drive - Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Auth Guard'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Auth Guard'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format History": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Sub - Invoice OCR & Parse": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Auth Guard'2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub - Jarvis Brain'1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Jarvis Brain'2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub - Jarvis Brain'2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get the Uploaded File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get the voice message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields for text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger(VM, TM, FU)": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the Uploaded File": {
+      "main": [
+        [
+          {
+            "node": "Call Sub - Invoice OCR & Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calling Brain regarding the reply for chat": {
+      "main": [
+        [
+          {
+            "node": "Is WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the voice message": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields for voice message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields for text message": {
+      "main": [
+        [
+          {
+            "node": "Calling Brain regarding the reply for chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields for voice message": {
+      "main": [
+        [
+          {
+            "node": "Calling Brain regarding the reply for chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Access Key": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Create Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Generate Access Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub - Auth Guard'1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub - Auth Guard'2": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Jarvis Brain'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Copy File": {
+      "main": [
+        [
+          {
+            "node": "Share file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Create Folder": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Copy File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Share file": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Format History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Call 'Sub - Invoice Storage'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub - Auth Guard'": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Call Sub - Invoice OCR & Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [],
+        [],
+        [
+          {
+            "node": "Edit Fields for text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ignore Bot's Own Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignore Bot's Own Replies": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WAHA - Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "HgRRML2oS5abVgWW",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "d428a4e8-1d1a-4fba-bd57-2714bf863be3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "40545c9dacf9d77eb4c263231032f7f152972bc12e8696c91605025dca1de8c6"
+  },
+  "nodeGroups": [],
+  "id": "kCJyWcHjPwObiSxz",
+  "tags": []
+}

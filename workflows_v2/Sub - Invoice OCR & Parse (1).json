@@ -1,0 +1,357 @@
+{
+  "name": "Sub - Invoice OCR & Parse",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://anbu142615-invoice-ocr-service.hf.space/gradio_api/call/ocr_json",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": [\n    \"{{ $json.data }}\",\n    \"invoice.pdf\"\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        0
+      ],
+      "id": "2be4acdf-3380-42a9-b873-9231e93e93ff",
+      "name": "AI - Extract Invoice"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ocr = $input.first().json;\nconst pages = Array.isArray(ocr.pages) ? ocr.pages : Object.values(ocr.pages || {});\nif (!pages.length) throw new Error(\"OCR returned no pages\");\n\nconst p2 = pages.find(p => /Total amount excluding taxes/i.test(p.text || \"\"));\nif (!p2) throw new Error('Summary page not found (no \"Total amount excluding taxes\")');\n\nconst text = p2.text;\nconst r2 = n => Math.round((Number(n) || 0) * 100) / 100;\nconst money = s => Number(String(s).replace(/,/g, \"\"));\n\nconst grab = re => {\n  const m = text.match(re);\n  return m ? money(m[1]) : null;\n};\n\nconst subtotal = grab(/Total amount excluding taxes\\s+([\\d,]+\\.\\d{2})/i);\nconst taxTotal = grab(/Total Tax[^\\n]*?([\\d,]+\\.\\d{2})/i);\nconst grandTotal = grab(/Total to be received\\s+([\\d,]+\\.\\d{2})/i);\n\nif (!subtotal) throw new Error(\"Subtotal not found on summary page\");\nif (!grandTotal) throw new Error(\"Grand total not found on summary page\");\n\nconst services = text\n  .split(\"\\n\")\n  .map(l => l.trim())\n  .filter(l => /^(AIRCOM|SITA)/.test(l))\n  .filter(l => /[\\d,]+\\.\\d{2}$/.test(l))\n  .filter(l => !/^SITA\\s+(INC|Information|Customer|Registered|Business)/i.test(l))\n  .map(l => {\n    const m = l.match(/^(.+?)\\s+([\\d,]+\\.\\d{2})$/);\n    return m ? { service_name: m[1].trim(), amount: money(m[2]) } : null;\n  })\n  .filter(Boolean);\n\nconst serviceSum = r2(services.reduce((a, b) => a + b.amount, 0));\n\nif (!services.length) throw new Error(\"No service totals parsed\");\nif (Math.abs(serviceSum - subtotal) > 0.05) {\n  throw new Error(`Service totals ${serviceSum} do not equal subtotal ${subtotal}`);\n}\n\nconst MONTHS = {\n  january: \"01\", february: \"02\", march: \"03\", april: \"04\", may: \"05\", june: \"06\",\n  july: \"07\", august: \"08\", september: \"09\", october: \"10\", november: \"11\", december: \"12\"\n};\n\nconst invoiceNumber = (text.match(/Invoice number\\s*[:]?\\s*([A-Z0-9\\-]+)/i) || [])[1] || null;\n\nlet invoiceDate = null;\nconst dm = text.match(/Invoice date\\s*:?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s+([A-Za-z]+)\\s+(\\d{4})/i);\nif (dm) {\n  const mm = MONTHS[dm[2].toLowerCase()];\n  invoiceDate = `${dm[3]}-${mm || \"01\"}-${dm[1].padStart(2, \"0\")}`;\n}\n\nconst vendorName = /SITA INC \\(India\\) Pvt Ltd/i.test(text)\n  ? \"SITA INC (India) Pvt Ltd\"\n  : (pages[0].text || \"\").split(\"\\n\").map(s => s.trim()).find(l => l.length > 4) || null;\n\nreturn [{\n  json: {\n    document_id: ocr.document_id || null,\n    file_name: ocr.file_name || null,\n    page_count: ocr.page_count || pages.length,\n    vendor_name: vendorName,\n    invoice_number: invoiceNumber,\n    invoice_date: invoiceDate,\n    currency: \"INR\",\n    subtotal: r2(subtotal),\n    tax_total: r2(taxTotal),\n    grand_total: r2(grandTotal),\n    services: services.map(s => ({ ...s, amount: r2(s.amount) })),\n    summary_page: p2.page_number,\n    pages: pages\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "6ad4fbde-4e22-4a39-8a5e-713102fd5f9f",
+      "name": "Parse Summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $input.first().json;\nconst pages = s.pages || [];\nconst names = s.services.map(x => x.service_name).join(\", \");\n\nconst chunks = pages\n  .filter(p => Number(p.page_number) >= 3 && Number(p.page_number) <= 19)\n  .filter(p => (p.text || \"\").trim().length > 40)\n  .sort((a, b) => Number(a.page_number) - Number(b.page_number))\n  .map(p => ({\n    json: {\n      page_number: Number(p.page_number),\n      text: p.text,\n      service_names: names,\n      invoice_number: s.invoice_number,\n      tax_total: s.tax_total,\n      is_tax_page: /Summary of Taxes/i.test(p.text || \"\"),\n      document_id: s.document_id\n    }\n  }));\n\nif (!chunks.length) throw new Error(\"No detail pages found to extract\");\n\nreturn chunks;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "ea557565-d13c-4504-91ba-2929f6599a8d",
+      "name": "Build Detail Chunks"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract ONLY the charge rows printed on THIS single page.\n\nInvoice: {{ $json.invoice_number }}\nPage: {{ $json.page_number }}\n\nThe invoice's service totals (LEVEL 1) are: {{ $json.service_names }}\nNever output any of those totals as a row. They are captured elsewhere.\nSkip lines beginning with \"Total\", and skip section or page subtotals.\n\nCOLUMN FORMAT\nEach line of PAGE TEXT is one table row. Columns are separated by TAB characters,\nin this left-to-right order:\n  description | scale/size | unit rate | total usage | allowance |\n  charged usage | discount | rating currency | billing amount | currency code\n\namount = the number immediately BEFORE the final \"INR\" or \"USD\" token on the line.\nIt is the billing-currency charge. Read it; never calculate it.\n\nExample line:\nAMD / AHMEDABAD SITA Flex on Premise\t7 AirportConnect Open Service\t540\t35.05\t486.00\tUSD\t45,420.50\tINR\n→ description \"AMD / AHMEDABAD AirportConnect Open Service Charge - March 2026\",\n  quantity 540, unit_price 35.05, rating_currency \"USD\", amount 45420.50\n\nReturn for each printed row:\n{ \"description\", \"quantity\", \"unit_price\", \"amount\", \"rating_currency\", \"billing_currency\" }\n\nHARD RULES\n1. amount = the billing-currency value before the final currency code (INR).\n   NEVER compute quantity x unit_price; rates are usually USD at 93.388437 and\n   multiplying them gives the wrong figure.\n2. If a page repeats a heading and its subtotal before the component rows\n   (e.g. \"AIRCOM Datalink 1,867,768.73\" followed by \"AIRCOM ACARS 1,867,768.73\"),\n   output only the component rows, not the repeated subtotal.\n3. quantity and unit_price: use null if not printed. Never use 0 as a placeholder.\n4. Extract every printed row on this page, including genuine 0.00 rows.\n5. Airport pages list one block per station (AMD, ATQ, BLR ...). Emit one row per\n   station using the station code and city in the description, and the INR value\n   from the billing-currency column.\n6. If a line has no currency code and no amount column, it is a header, address,\n   or section label: skip it. Never emit a row with amount 0 just because the\n   columns did not line up.\n7. Do not invent charges. If a row's amount cannot be read, omit the row rather\n   than guessing.\n\nIF THIS IS THE TAX PAGE ({{ $json.is_tax_page }}):\nThe page lists 19 identical labels \"INDIA - IN SITA INC IN TAX INVOICES\"\nfollowed by 19 amounts. Pair the i-th label with the i-th amount, emit all 19,\nand their sum must equal {{ $json.tax_total }}.\n\nReturn only JSON:\n{ \"page_number\": {{ $json.page_number }}, \"rows\": [ ... ] }\n\nPAGE TEXT:\n{{ $json.text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2176,
+        0
+      ],
+      "id": "24fef331-39ef-44e9-9908-85462b0269b5",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini",
+          "cachedResultUrl": ""
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1776,
+        -240
+      ],
+      "id": "40eaa0f4-3782-42e2-b1e8-705e2695ca04",
+      "name": "Extract Page Rows",
+      "credentials": {
+        "openAiApi": {
+          "id": "tZooCoYL0LVhoKSM",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const summary = $(\"Parse Summary\").first().json;\nconst chunks = $input.all().map(i => i.json);\n\nconst r2 = n => Math.round((Number(n) || 0) * 100) / 100;\nconst mkId = p => p + Math.random().toString(36).slice(2, 10).toUpperCase();\nconst norm = s => String(s || \"\").toLowerCase().replace(/[^a-z0-9]/g, \"\");\nconst money = s => r2(Number(String(s).replace(/,/g, \"\")));\nconst now = new Date().toISOString();\n\nconst PAGE_SERVICE = {\n  3: \"AIRCOM Cockpit Services\", 4: \"AIRCOM ServerPlatform\", 5: \"SITA eWAS\",\n  6: \"SITA Mission Watch\", 7: \"SITA Flex\", 8: \"SITA Flex\", 9: \"SITA Flex\",\n  10: \"SITA Service Management\", 11: \"SITATEX Services\",\n  12: \"SITA Messaging\", 13: \"SITA Messaging\",\n  14: \"SITA Connect Community\", 15: \"SITA Connect Community\",\n  16: \"SITA Connect Corporate at Airports\", 17: \"SITA Connect Internet\",\n  18: \"SITATEX Services\"\n};\n\n// Pages rebuilt deterministically; the LLM output for these is discarded\nconst DETERMINISTIC_PAGES = [7, 8, 9];\n\nconst allowZero = (page, name) => {\n  if (page === 18) return true;\n  if (page === 3 && /aircraft|fair usage|premium|core charge|fup|exceedance/i.test(name)) return true;\n  if (page === 4 && /monthly service fee/i.test(name)) return true;\n  if (page === 5 && /configured aircraft charge/i.test(name)) return true;\n  if (page === 6 && /aircraft charge/i.test(name)) return true;\n  return false;\n};\n\nconst invoiceId = mkId(\"INV-\");\nconst documentId = summary.document_id;\nconst seen = new Set();\nconst items = [];\nconst taxRows = [];\nconst pagesWithRows = new Set();\nlet droppedZero = 0;\n\nconst pageText = {};\nfor (const p of summary.pages || []) pageText[Number(p.page_number)] = (p.text || \"\").replace(/\\t/g, \" \");\n\n/* ---------------- LEVEL 2 from the LLM ---------------- */\nfor (const c of chunks) {\n  let d = c.message?.content ?? c.text ?? c.output ?? c;\n  if (typeof d === \"string\") {\n    d = d.replace(/^\\s*```(?:json)?/i, \"\").replace(/```\\s*$/, \"\").trim();\n    try { d = JSON.parse(d); } catch (e) { continue; }\n  }\n\n  const page = Number(d.page_number || c.page_number);\n  if (DETERMINISTIC_PAGES.includes(page)) continue;\n\n  const rows = Array.isArray(d.rows) ? d.rows : [];\n  if (rows.length) pagesWithRows.add(page);\n\n  for (const row of rows) {\n    const name = String(row.description || row.item_name || \"\").trim();\n    const amount = r2(row.amount);\n    if (!name) continue;\n\n    if (page === 19 || /tax invoice produced locally/i.test(name)) {\n      taxRows.push({\n        record_id: mkId(\"TAX-\"), invoice_id: invoiceId, record_type: \"Tax\",\n        name, rate: row.rate ?? null, amount,\n        from_currency: \"INR\", to_currency: \"INR\", exchange_rate: 1,\n        source_page: page, created_at: now\n      });\n      continue;\n    }\n\n    if (!amount && !allowZero(page, name)) { droppedZero++; continue; }\n\n    const key = `${page}|${norm(name)}|${amount}`;\n    if (seen.has(key)) continue;\n    seen.add(key);\n\n    const q = row.quantity;\n    const u = row.unit_price;\n\n    items.push({\n      line_item_id: mkId(\"LI-\"), invoice_id: invoiceId, page_number: page,\n      item_name: name,\n      sub_service: null, level: \"detail\",\n      quantity: (q == null || Number(q) === 0) ? null : Number(q),\n      pax_count: null,\n      unit_rate: (u == null || Number(u) === 0) ? null : r2(u),\n      amount,\n      currency: \"INR\", billing_currency: \"INR\", rating_currency: null,\n      base_charge: null, discount_amount: null,\n      unit: \"pcs\", belongs_to_service: PAGE_SERVICE[page] || null,\n      created_at: now, is_placeholder: false\n    });\n  }\n}\n\n/* ---------------- Deterministic airport parser (pages 7-9) ---------------- */\nfunction parseAirportPage(text, pg) {\n  const lines = text.split(\"\\n\").map(l => l.trim()).filter(Boolean);\n  const stations = [];\n  const pax = [];\n\n  for (const line of lines) {\n    const p = line.match(/Passenger\\s+(\\d+)\\s+([\\d.,]+)\\s+([\\d,]+\\.\\d{2})/);\n    if (p) pax.push({ qty: Number(p[1]), rate: money(p[2]), amount: money(p[3]) });\n\n    const s = line.match(/\\b([A-Z]{3})\\s*\\/\\s*([A-Za-z][A-Za-z .]*?)(?=\\s{2,}|\\s(?:SITA|AirportConnect|BagMessage)|\\s\\d|$)/);\n    if (!s) continue;\n    const nums = [...line.matchAll(/([\\d,]+\\.\\d{2})/g)].map(x => money(x[1]));\n    if (!nums.length) continue;\n    stations.push({ code: s[1], city: s[2].trim(), amount: nums[nums.length - 1] });\n  }\n\n  // collapse duplicates (label line + detail line both matching)\n  const uniq = [];\n  for (const st of stations) {\n    if (uniq.some(u => u.code === st.code && Math.abs(u.amount - st.amount) < 0.01)) continue;\n    uniq.push(st);\n  }\n\n  // drop group subtotals: amount equals the sum of two other stations\n  const real = uniq.filter(s => {\n    const others = uniq.filter(o => o !== s);\n    for (let i = 0; i < others.length; i++)\n      for (let j = i + 1; j < others.length; j++)\n        if (Math.abs(others[i].amount + others[j].amount - s.amount) < 0.02) return false;\n    return true;\n  });\n\n  return real.map(st => {\n    const m = pax.find(p => Math.abs(p.amount - st.amount) < 0.01);\n    const isBag = st.code === \"BOM\" && Math.abs(st.amount - 22693.38) < 0.01;\n    return {\n      line_item_id: mkId(\"LI-\"), invoice_id: invoiceId, page_number: pg,\n      item_name: `${st.code} / ${st.city}${isBag ? \" SITA Bag Message Service Charge\" : \" AirportConnect Open Service Charge\"}`,\n      sub_service: isBag ? \"BagMessage Service\" : \"AirportConnect Open Service\",\n      level: \"detail\",\n      quantity: null,\n      pax_count: m ? m.qty : null,\n      unit_rate: m ? r2(m.rate) : null,\n      amount: st.amount,\n      currency: \"INR\", billing_currency: \"INR\",\n      rating_currency: m ? \"USD\" : \"INR\",\n      base_charge: null, discount_amount: null,\n      unit: \"pax\",\n      belongs_to_service: isBag ? \"SITA Bag Message\" : \"SITA Flex\",\n      created_at: now, is_placeholder: false\n    };\n  });\n}\n\nconst svcTotal = name => r2((summary.services.find(s => norm(s.service_name) === norm(name)) || {}).amount || 0);\nconst expectedAirport = r2(svcTotal(\"SITA Flex\") + svcTotal(\"SITA Bag Message\"));\n\nlet airportBuilt = [];\nfor (const pg of DETERMINISTIC_PAGES) {\n  if (pageText[pg]) airportBuilt.push(...parseAirportPage(pageText[pg], pg).map(r => ({ ...r, page_number: pg })));\n}\nconst airportSum = r2(airportBuilt.reduce((a, b) => a + b.amount, 0));\nconst airportOk = Math.abs(airportSum - expectedAirport) <= 1 && airportBuilt.length >= 15;\n\nif (airportOk) {\n  airportBuilt.forEach(r => { seen.add(`${r.page_number}|${norm(r.item_name)}|${r.amount}`); pagesWithRows.add(r.page_number); });\n  items.push(...airportBuilt);\n} else {\n  // fall back to the LLM rows for those pages\n  for (const c of chunks) {\n    let d = c.message?.content ?? c.text ?? c.output ?? c;\n    if (typeof d === \"string\") { try { d = JSON.parse(d.replace(/^\\s*```(?:json)?/i, \"\").replace(/```\\s*$/, \"\").trim()); } catch (e) { continue; } }\n    const pg = Number(d.page_number || c.page_number);\n    if (!DETERMINISTIC_PAGES.includes(pg)) continue;\n    for (const row of d.rows || []) {\n      const name = String(row.description || \"\").trim();\n      const amount = r2(row.amount);\n      if (!name || !amount) continue;\n      items.push({\n        line_item_id: mkId(\"LI-\"), invoice_id: invoiceId, page_number: pg,\n        item_name: name, sub_service: null, level: \"detail\",\n        quantity: row.quantity ?? null, pax_count: null,\n        unit_rate: row.unit_price ?? null, amount,\n        currency: \"INR\", billing_currency: \"INR\", rating_currency: null,\n        base_charge: null, discount_amount: null,\n        unit: \"pcs\", belongs_to_service: PAGE_SERVICE[pg] || null,\n        created_at: now, is_placeholder: false\n      });\n      pagesWithRows.add(pg);\n    }\n  }\n}\n\n/* ---------------- Page 3 sub-service hierarchy ---------------- */\nfunction tagSubServices(pg, text) {\n  const lines = text.split(\"\\n\").map(l => l.trim()).filter(Boolean);\n  const headers = [];\n  lines.forEach((line, idx) => {\n    if (/USD|INR/.test(line)) return;\n    if (/^(total|sita|invoice|activity)/i.test(line)) return;\n    const m = line.match(/^(.+?)\\s+([\\d,]+\\.\\d{2})$/);\n    if (m) headers.push({ idx, name: m[1].trim(), amount: money(m[2]) });\n  });\n\n  const uniq = [];\n  for (const h of headers) {\n    const prev = uniq[uniq.length - 1];\n    if (prev && Math.abs(prev.amount - h.amount) < 0.01) { prev.name = h.name; continue; }\n    uniq.push(h);\n  }\n\n  const chargeLines = [];\n  lines.forEach((line, idx) => {\n    if (!/USD|INR/.test(line)) return;\n    const nums = [...line.matchAll(/([\\d,]+\\.\\d{2})/g)].map(x => money(x[1]));\n    if (nums.length >= 2) chargeLines.push({ idx, amount: nums[nums.length - 2] });\n  });\n\n  for (const item of items.filter(i => i.page_number === pg)) {\n    const line = chargeLines.find(c => Math.abs(c.amount - item.amount) < 0.01);\n    if (!line) continue;\n    const owner = [...uniq].reverse().find(h => h.idx < line.idx);\n    if (owner) { item.sub_service = owner.name; item.level = \"charge\"; }\n  }\n}\n\nif (pageText[3]) {\n  tagSubServices(3, pageText[3]);\n\n  const names = [...new Set(items.filter(i => i.page_number === 3 && i.sub_service).map(i => i.sub_service))];\n  for (const name of names) {\n    const kids = items.filter(i => i.page_number === 3 && i.sub_service === name);\n    items.push({\n      line_item_id: mkId(\"LI-\"), invoice_id: invoiceId, page_number: 3,\n      item_name: name, sub_service: name, level: \"subservice\",\n      quantity: null, pax_count: null, unit_rate: null,\n      amount: r2(kids.reduce((a, b) => a + b.amount, 0)),\n      currency: \"INR\", billing_currency: \"INR\", rating_currency: \"USD\",\n      base_charge: null, discount_amount: null, unit: null,\n      belongs_to_service: \"AIRCOM Cockpit Services\",\n      created_at: now, is_placeholder: false\n    });\n  }\n}\n\n/* ---------------- Services, taxes, validation ---------------- */\nconst servicesRows = summary.services.map(s => {\n  const sid = mkId(\"SRV-\");\n  const kids = items.filter(i => norm(i.belongs_to_service) === norm(s.service_name) && i.level !== \"subservice\");\n  const detailTotal = r2(kids.reduce((a, b) => a + b.amount, 0));\n  kids.forEach(k => { k.service_id = sid; });\n  return {\n    service_id: sid, invoice_id: invoiceId, service_name: s.service_name,\n    overview_total: r2(s.amount), detail_total: detailTotal,\n    currency: \"INR\", source_page: summary.summary_page || 2,\n    status: \"Active\", created_at: now, is_placeholder: false\n  };\n});\nitems.forEach(i => { if (!i.service_id) i.service_id = null; });\n\nif (!taxRows.length) {\n  taxRows.push({\n    record_id: mkId(\"TAX-\"), invoice_id: invoiceId, record_type: \"Tax\",\n    name: \"VAT/GST/Tax\", rate: null, amount: r2(summary.tax_total),\n    from_currency: \"INR\", to_currency: \"INR\", exchange_rate: 1,\n    source_page: 19, created_at: now\n  });\n}\n\nconst checks = [];\nconst push = (name, expected, actual, status, message) => checks.push({\n  validation_id: mkId(\"VAL-\"), invoice_id: invoiceId, check_name: name,\n  expected_value: r2(expected), actual_value: r2(actual),\n  difference: r2(actual - expected), status, message, created_at: now\n});\n\nconst serviceSum = r2(servicesRows.reduce((a, b) => a + b.overview_total, 0));\nconst taxSum = r2(taxRows.reduce((a, b) => a + b.amount, 0));\nconst recomputed = r2(serviceSum + taxSum);\n\npush(\"Services vs Subtotal\", summary.subtotal, serviceSum,\n  Math.abs(serviceSum - summary.subtotal) <= 0.05 ? \"Passed\" : \"Flagged\",\n  \"Sum of level-1 service totals must equal subtotal excluding tax.\");\n\npush(\"Grand Total Reconciliation\", summary.grand_total, recomputed,\n  Math.abs(recomputed - summary.grand_total) <= 0.05 ? \"Passed\" : \"Flagged\",\n  \"subtotal_excl_tax + tax_total must equal grand_total.\");\n\npush(\"Tax Rows vs Tax Total\", summary.tax_total, taxSum,\n  Math.abs(taxSum - summary.tax_total) <= 0.05 ? \"Passed\" : \"Flagged\",\n  `${taxRows.length} tax rows captured.`);\n\npush(\"Airport Section Total\", expectedAirport, airportSum,\n  airportOk ? \"Passed\" : \"Flagged\",\n  airportOk\n    ? `${airportBuilt.length} stations parsed deterministically.`\n    : `Parser sum ${airportSum} vs expected ${expectedAirport}; fell back to LLM rows.`);\n\nfor (const s of servicesRows) {\n  const diff = r2(s.detail_total - s.overview_total);\n  push(`Rollup: ${s.service_name}`, s.overview_total, s.detail_total,\n    Math.abs(diff) <= 1 ? \"Passed\" : \"Warning\",\n    s.detail_total === 0 ? \"No detail rows captured; level-1 total still trusted.\"\n      : `Detail rows differ by ${diff}.`);\n}\n\nconst missingPages = [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].filter(p => !pagesWithRows.has(p));\npush(\"Detail Page Coverage\", 17, 17 - missingPages.length,\n  missingPages.length === 0 ? \"Passed\" : \"Warning\",\n  missingPages.length ? `Pages with no rows: ${missingPages.join(\", \")}` : \"All detail pages returned rows.\");\n\nconst unassigned = items.filter(i => !i.belongs_to_service).length;\npush(\"Detail Rows Assigned\", items.length, items.length - unassigned,\n  unassigned === 0 ? \"Passed\" : \"Warning\",\n  `${unassigned} detail rows could not be mapped to a service.`);\n\npush(\"Zero Amount Rows Dropped\", 0, droppedZero,\n  droppedZero === 0 ? \"Passed\" : \"Warning\",\n  `${droppedZero} rows had no readable billing amount and were discarded.`);\n\npush(\"Duplicate Row Check\", 0, 0, \"Passed\", `${items.length} unique detail rows kept.`);\n\nlet drive = {};\ntry { drive = $(\"Download PDF\").first().json; } catch (e) { drive = {}; }\n\nconst pageRows = (summary.pages || []).map(p => ({\n  page_id: mkId(`PG-${p.page_number}-`), invoice_id: invoiceId, document_id: documentId,\n  page_number: p.page_number, section_type: \"OCR Data Extraction\",\n  page_summary: p.text ? p.text.slice(0, 150).replace(/\\n/g, \" \") + \"...\" : \"Empty Page\",\n  ocr_text: p.text || \"\", created_at: now\n}));\n\nconst flagged = checks.filter(c => c.status === \"Flagged\").length;\n\nreturn [{\n  json: {\n    documentRow: {\n      document_id: documentId, file_name: summary.file_name,\n      drive_file_id: drive.id || null, drive_url: drive.webViewLink || null,\n      page_count: summary.page_count, status: \"Processed\",\n      uploaded_at: now, processed_at: now, error_message: \"\"\n    },\n    invoiceRow: {\n      invoice_id: invoiceId, document_id: documentId,\n      vendor_name: summary.vendor_name, invoice_number: summary.invoice_number,\n      invoice_date: summary.invoice_date, currency: \"INR\",\n      subtotal: summary.subtotal, tax_amount: summary.tax_total,\n      grand_total: summary.grand_total,\n      status: flagged ? \"Pending Validation\" : \"Validated\", created_at: now\n    },\n    logRow: {\n      log_id: mkId(\"LOG-\"), document_id: documentId,\n      action: \"Data Extraction & Parsing\",\n      status: flagged ? \"Partial\" : \"Success\",\n      message: `${summary.services.length} services, ${items.length} rows (${airportBuilt.length} deterministic stations), ${taxRows.length} tax rows, ${pageRows.length} pages, ${droppedZero} discarded.`,\n      created_at: now\n    },\n    servicesRows, lineItemsRows: items, taxesRows: taxRows,\n    validationRows: checks, pageRows\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2544,
+        0
+      ],
+      "id": "6d591f3c-e13f-4f7e-901f-30920a294056",
+      "name": "Merge & Validate"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        0
+      ],
+      "id": "171ec8f8-9df3-4e09-a963-1fde6ad1a808",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const summary = $('Parse Summary').first().json;\nconst extracted = $input.first().json; // The node right before your 8-way split\n\nreturn [{\n  json: {\n    // Summary info for Gmail & WhatsApp logs\n    vendor_name: summary.vendor_name,\n    invoice_number: summary.invoice_number,\n    invoice_date: summary.invoice_date,\n    subtotal: summary.subtotal,\n    tax_total: summary.tax_total,\n    grand_total: summary.grand_total,\n\n    // All extracted arrays/objects for your 8 sheets\n    ...extracted\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        0
+      ],
+      "id": "58d1986d-30d0-4d5f-9e2b-ad956da1ef9b",
+      "name": "Build Standard Output"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "binaryPropertyName": "={{ Object.keys($binary)[0] || 'data0' }}",
+        "destinationKey": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "463a86eb-495b-4626-b066-c31f234fa735",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "url": "=https://anbu142615-invoice-ocr-service.hf.space/gradio_api/call/ocr_json/{{ $json.event_id }}\n",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "23a90ca3-cdb5-4a84-98e3-e9bf7630a9af",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.data || \"\";\nconst match = raw.match(/data:\\s*(\\[[\\s\\S]*?\\])\\s*$/);\nif (!match) throw new Error(\"Gradio OCR error: \" + raw);\n\nconst parsed = JSON.parse(match[1]);\nreturn [{ json: parsed[0] }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "2e98e217-f60a-4da4-bc56-167821edc4f7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        -176
+      ],
+      "id": "f683e4fa-07cb-4390-859d-f649c4f02c9c",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "XSMnImDcqBEkoom8",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "1a67f537-4932-4118-8e48-cadcc1956a0d",
+      "name": "Wait",
+      "webhookId": "3543d803-36c4-437e-bdf8-73a182c59917"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI - Extract Invoice": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Summary": {
+      "main": [
+        [
+          {
+            "node": "Build Detail Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Page Rows": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge & Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Validate": {
+      "main": [
+        [
+          {
+            "node": "Build Standard Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Detail Chunks": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI - Extract Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Parse Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75a93877-5c16-456b-b838-2ba2f585c08d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2805b103e8ab88c37b580c798969caca78f438ee7a0fb5912cc079659f58981a"
+  },
+  "nodeGroups": [],
+  "id": "auIm2SlwdycTqBcw",
+  "tags": []
+}

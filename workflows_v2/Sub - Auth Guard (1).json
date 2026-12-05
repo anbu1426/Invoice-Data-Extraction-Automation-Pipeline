@@ -1,0 +1,109 @@
+{
+  "name": "Sub - Auth Guard",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "14a6fab1-c4fc-4ca0-ae1f-5ced4d614848",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E",
+          "mode": "list",
+          "cachedResultName": "Jarvis - Access Control & Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1o1l5omIQC5MdUWbPByeWLUTZf50NHSnZBQC5p33w01E/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c18a8d2b-d928-4212-877f-af9042f84b21",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s9aTtbEv3BZ50IHO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst req = $('When Executed by Another Workflow').first().json;\nconst headers = req.headers || {};\n\nconst key = String(headers['x-jarvis-key'] || req.access_key || '').trim();\nconst ts = String(headers['x-jarvis-timestamp'] || req.timestamp || '').trim();\nconst sig = String(headers['x-jarvis-signature'] || req.signature || '').trim();\n\nif (!key || !ts || !sig) {\n  throw new Error('UNAUTHORIZED: Missing JARVIS security headers');\n}\n\n// Optional replay protection: reject timestamps older than 10 minutes\nif (Math.abs(Date.now() - Number(ts)) > 10 * 60 * 1000) {\n  throw new Error('SECURITY_ALERT: Expired request timestamp');\n}\n\nconst users = $input.all().map(i => i.json).filter(u => u && u.access_key);\nconst user = users.find(u => String(u.access_key).trim() === key);\n\nif (!user || String(user.status || '').toUpperCase() !== 'ACTIVE') {\n  throw new Error('UNAUTHORIZED: Invalid or inactive JARVIS Access Key');\n}\n\nconst expectedSig = crypto\n  .createHmac('sha256', key)\n  .update(`${key}:${ts}`)\n  .digest('hex');\n\nif (sig !== expectedSig) {\n  throw new Error('SECURITY_ALERT: Cryptographic signature mismatch');\n}\n\nreturn [{\n  json: {\n    authenticated: true,\n    submitted_by: user.user_name,\n    target_email: user.email,\n    target_telegram_id: String(user.telegram_chat_id),\n    spreadsheet_id: user.spreadsheet_id,\n    folder_id: user.folder_id\n  }\n}];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "9a7bcd2c-cc2e-48a9-b0dc-b620433ea28f",
+      "name": "Verify Key & HMAC-SHA256 Signature"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Verify Key & HMAC-SHA256 Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "chxJp3c966IYexnt",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "fedd0675-30db-4545-ad90-44a902f9606a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2805b103e8ab88c37b580c798969caca78f438ee7a0fb5912cc079659f58981a"
+  },
+  "nodeGroups": [],
+  "id": "qdm9LfJYoR3muECK",
+  "tags": []
+}
